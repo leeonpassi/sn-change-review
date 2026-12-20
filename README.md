@@ -2,24 +2,50 @@
 
 [ServiceNow conflict detection](https://www.servicenow.com/docs/r/it-service-management/change-management/c_ConflictDetection.html) checks schedules. This companion checks whether the proposed build has a rollback rehearsal and a known downstream service before CAB review. Track evidence gaps caught before the meeting.
 
-Map change_request.number, cmdb_ci (display name), backout_plan and a pipeline build ID. Two deterministic LangGraph workers look up synthetic dependency and rehearsal records in parallel. The supervisor routes missing evidence to a human. Copy the returned thread into POST /review/{thread}?decision=escalate or use decision=return. Retry the original example with r42 for the ready path. No change is approved. A nonempty plan does not prove its quality.
+Adapted the Smart Claims interrupt and checkpoint lifecycle. An independent publisher supplies time-stamped evidence. Two deterministic LangGraph workers check service impact and rollback. Set OLLAMA_URL only for optional plan questions. No path approves or deploys a change.
 
-Adapted Smart Claims src/agents/graph.py interrupt and SQLite checkpoint lifecycle. Replace the lookup maps with authorized CMDB and release pipeline reads before real use. The single-reviewer demo stores inputs in reviews.db and lacks concurrent reviewer locking.
+## Documentation
 
-## Run locally with Python 3.12
+[Architecture decisions and diagram](docs/ARCHITECTURE.md) · [ServiceNow integration](docs/SERVICENOW.md) · [OpenAPI](docs/openapi.json) · [Deployment and recovery](docs/OPERATIONS.md)
 
-Use synthetic data only. Bind to loopback. This prototype has no production identity or access controls and makes no ServiceNow writes. For a sandbox integration deploy behind an authenticated HTTPS endpoint reachable by your instance or MID Server. Use the interactive API at /docs to inspect the schema.
+## Local demonstration
+
+Use Python 3.12 in the repository root. Generate credentials once. Keep .env private. The tests use temporary storage.
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m unittest
-python -m uvicorn app:app
+python -m unittest -v
+python bootstrap.py
+python serve.py
 ```
 
-In another terminal run the example below.
+In a second terminal in the same directory use the generated token. The interactive API is at http://127.0.0.1:8000/docs.
 
 ```sh
-curl -H "Content-Type: application/json" -d '{"number":"CHG123","cmdb_ci":"pos-api","build":"r43","backout_plan":"Restore r42"}' http://127.0.0.1:8000/review
+TOKEN=$(grep '^SUBMITTER_TOKEN=' .env | cut -d= -f2-)
+curl -sS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: release_001' -d '{"number":"CHG123","cmdb_ci":"pos-api","build":"r42","backout_plan":"Restore r41"}' http://127.0.0.1:8000/review
 ```
+
+With no evidence the packet pauses. Restart the server if desired, then use the reviewer role.
+
+```sh
+REVIEWER=$(grep '^REVIEWER_TOKEN=' .env | cut -d= -f2-)
+curl -sS -H "Authorization: Bearer $REVIEWER" -H 'Content-Type: application/json' \
+  -d '{"action":"escalate","rationale":"Rehearsal missing","reviewer_reference":"CAB123"}' http://127.0.0.1:8000/review/release_001
+curl -sS -H "Authorization: Bearer $REVIEWER" http://127.0.0.1:8000/review/release_001/history
+```
+
+To exercise the ready path, publish evidence and repeat the original submission with release_002.
+
+```sh
+PUBLISHER=$(grep '^PUBLISHER_TOKEN=' .env | cut -d= -f2-)
+curl -sS -H "Authorization: Bearer $PUBLISHER" -H 'Content-Type: application/json' \
+  -d '{"ci":"pos-api","build":"r42","service":"Store payments","critical":false,"rehearsal_passed":true,"source_id":"CI-12","observed":"'$(date -u +%FT%TZ)'"}' http://127.0.0.1:8000/evidence
+```
+
+## Release scope
+
+Single-node reference application for synthetic data. ServiceNow configuration, Docker execution, production load, identity federation and recovery drills require separate verification. The repository contains no customer records or live credentials.
