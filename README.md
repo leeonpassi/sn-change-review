@@ -4,6 +4,14 @@
 
 Adapted the Smart Claims interrupt and checkpoint lifecycle. An independent publisher supplies time-stamped evidence. Two deterministic LangGraph workers check service impact and rollback. Set OLLAMA_URL only for optional plan questions. No path approves or deploys a change.
 
+## Docker deployment
+
+For Docker Compose or macOS Podman Desktop with a running VM, use `./stack.sh up`, `./stack.sh ps` and `./stack.sh down`. The launcher generates missing local credentials once. It preserves the named volume on shutdown.
+
+From a fresh checkout run `python3 bootstrap.py` once, then `docker compose up --build -d --wait`. Open [API docs](http://127.0.0.1:8102/docs). The API uses a named volume and binds to loopback. Follow the [deployment guide](docs/DEPLOY.md) for prerequisites, Podman, testing, rollback and release checks.
+
+**ServiceNow packaging** · The Python service runs outside the instance. The repository supplies a Flow Designer script template and manual configuration steps. It contains no Now SDK package, scoped app metadata or installable update set.
+
 ## Documentation
 
 [Architecture decisions and diagram](docs/ARCHITECTURE.md) · [ServiceNow integration](docs/SERVICENOW.md) · [OpenAPI](docs/openapi.json) · [Deployment and recovery](docs/OPERATIONS.md)
