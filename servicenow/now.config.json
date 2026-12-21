@@ -1,0 +1,6 @@
+{
+  "scope": "x_lab_cab",
+  "scopeId": "8a4bed137e674070996b086b988dcf33",
+  "name": "Release Evidence",
+  "tsconfigPath": "./src/server/tsconfig.json"
+}
