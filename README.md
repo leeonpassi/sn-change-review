@@ -1,3 +1,13 @@
+# Change Review Live
+
+Check change readiness against the scheduled window, backout plan and affected service.
+
+**[Download ServiceNow update set](https://github.com/leeonpassi/sn-change-review/releases/download/live-v1.0.0/x_snc_wf_change.xml)** · [Installation and workflow guide](live/README.md) · [Source](live/)
+
+Import the XML in a development instance, preview and commit, then open **Change Review → Live workspace**. The scoped app runs on ServiceNow and saves review outcomes. The earlier project below is separate and is not required for this release.
+
+---
+
 # Release evidence review
 
 [ServiceNow conflict detection](https://www.servicenow.com/docs/r/it-service-management/change-management/c_ConflictDetection.html) checks schedules. This companion checks whether the proposed build has a rollback rehearsal and a known downstream service before CAB review. Track evidence gaps caught before the meeting.
